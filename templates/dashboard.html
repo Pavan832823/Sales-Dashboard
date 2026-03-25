@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SalesPulse — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <link rel="stylesheet" href="/static/css/dashboard.css"/>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">SP</div>
+    <div class="topbar-titles">
+      <h1>Sales Performance Dashboard</h1>
+      <p id="topbar-sub">Revenue Analysis · 2022–2024</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="hbtn" onclick="window.location='/'">← Home</button>
+    <button class="hbtn" onclick="exportData()">Export CSV</button>
+    <button class="hbtn primary">● LIVE</button>
+  </div>
+</header>
+
+<div class="stat-bar">
+  <div class="sitem"><div class="snum" id="sb-orders">—</div><div class="slbl">Total Orders</div></div>
+  <div class="sdiv"></div>
+  <div class="sitem"><div class="snum" id="sb-won">—</div><div class="slbl">Deals Won</div></div>
+  <div class="sdiv"></div>
+  <div class="sitem"><div class="snum" id="sb-revenue">—</div><div class="slbl">Total Revenue</div></div>
+  <div class="sdiv"></div>
+  <div class="sitem"><div class="snum">5</div><div class="slbl">Regions</div></div>
+  <div class="sdiv"></div>
+  <div class="sitem"><div class="snum">26</div><div class="slbl">Products</div></div>
+  <div class="sdiv"></div>
+  <div class="sitem"><div class="snum">15</div><div class="slbl">Sales Reps</div></div>
+</div>
+
+<div class="filter-bar">
+  <span class="flabel">FILTER:</span>
+  <button class="pill active all"         data-cat="">          <span class="pdot"></span> All         <span class="pcount" id="pc-all"></span></button>
+  <button class="pill electronics"        data-cat="Electronics"><span class="pdot"></span> Electronics <span class="pcount" id="pc-elec"></span></button>
+  <button class="pill software"           data-cat="Software">   <span class="pdot"></span> Software    <span class="pcount" id="pc-soft"></span></button>
+  <button class="pill networking"         data-cat="Networking"> <span class="pdot"></span> Networking  <span class="pcount" id="pc-net"></span></button>
+  <button class="pill services"           data-cat="Services">   <span class="pdot"></span> Services    <span class="pcount" id="pc-svc"></span></button>
+  <button class="pill office"             data-cat="Office Supplies"><span class="pdot"></span> Office   <span class="pcount" id="pc-off"></span></button>
+  <div class="filter-right">
+    <select id="f-year"   class="fsel"><option value="">All Years</option></select>
+    <select id="f-region" class="fsel"><option value="">All Regions</option></select>
+    <select id="f-person" class="fsel"><option value="">All Reps</option></select>
+    <button class="fapply" onclick="applyFilters()">Apply</button>
+    <button class="freset" onclick="resetFilters()">Reset</button>
+  </div>
+</div>
+
+<nav class="tabnav">
+  <button class="tab active" data-tab="overview">  <span>⬡</span> Overview</button>
+  <button class="tab"        data-tab="trends">    <span>📈</span> Sales Trends</button>
+  <button class="tab"        data-tab="regional">  <span>🗺️</span> Regional</button>
+  <button class="tab"        data-tab="products">  <span>📦</span> Products</button>
+  <button class="tab"        data-tab="team">      <span>👥</span> Team</button>
+  <button class="tab"        data-tab="forecast">  <span>🔮</span> Forecast <em class="tnew">ML</em></button>
+</nav>
+
+<main class="main">
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview">
+    <div class="kpi4">
+      <div class="kcard amber">
+        <div class="kicon">💰</div>
+        <div class="klbl">Total Revenue</div>
+        <div class="kval" id="k-rev">—</div>
+        <div class="ksub">Target: <b id="k-target">—</b></div>
+        <div class="kbar"><div class="kfill" id="kf-rev" style="background:var(--amber)"></div></div>
+      </div>
+      <div class="kcard green">
+        <div class="kicon">🤝</div>
+        <div class="klbl">Deals Won</div>
+        <div class="kval" id="k-won">—</div>
+        <div class="ksub">of <b id="k-total">—</b> total deals</div>
+        <div class="kbar"><div class="kfill" id="kf-won" style="background:var(--green)"></div></div>
+      </div>
+      <div class="kcard blue">
+        <div class="kicon">⚡</div>
+        <div class="klbl">Avg Deal Value</div>
+        <div class="kval" id="k-avg">—</div>
+        <div class="ksub">Per closed deal</div>
+        <div class="kbar"><div class="kfill" style="background:var(--blue); width:75%"></div></div>
+      </div>
+      <div class="kcard red">
+        <div class="kicon">🎯</div>
+        <div class="klbl">Win Rate</div>
+        <div class="kval" id="k-rate">—</div>
+        <div class="ksub">Target hit: <b id="k-achieve">—</b></div>
+        <div class="kbar"><div class="kfill" id="kf-rate" style="background:var(--red)"></div></div>
+      </div>
+    </div>
+    <div class="g32">
+      <div class="card">
+        <div class="chead">
+          <div class="ctitles"><div class="ctitle">Monthly Revenue Trend</div><div class="csub">Revenue &amp; 3-month moving average</div></div>
+          <div class="tgroup">
+            <button class="tgl active" data-mode="revenue">Revenue</button>
+            <button class="tgl"        data-mode="orders">Orders</button>
+          </div>
+        </div>
+        <div id="ch-monthly" class="ch260"></div>
+      </div>
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Revenue by Category</div><div class="csub">Share breakdown</div></div></div>
+        <div id="ch-category" class="ch260"></div>
+      </div>
+    </div>
+    <div class="g11">
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Revenue by Region</div><div class="csub">Geographic performance</div></div></div>
+        <div id="ch-region" class="ch240"></div>
+      </div>
+      <div class="card">
+        <div class="chead">
+          <div class="ctitles"><div class="ctitle">Sales Leaderboard</div><div class="csub">Top performers · revenue &amp; win rate</div></div>
+          <span class="cbadge amber-badge">TOP 8</span>
+        </div>
+        <div id="lb-main" class="lb-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDS -->
+  <section id="tab-trends" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <div class="chead">
+        <div class="ctitles"><div class="ctitle">Full Revenue Timeline</div><div class="csub">Monthly trend with growth indicators</div></div>
+        <div class="tgroup">
+          <button class="tgl active" data-mode2="revenue">Revenue</button>
+          <button class="tgl"        data-mode2="orders">Orders</button>
+        </div>
+      </div>
+      <div id="ch-monthly-full" class="ch320"></div>
+    </div>
+    <div class="g11">
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">YoY Growth Rate</div><div class="csub">Month-over-month year comparison</div></div></div>
+        <div id="ch-growth" class="ch260"></div>
+      </div>
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Deal Funnel</div><div class="csub">Pipeline stage breakdown</div></div></div>
+        <div id="ch-funnel" class="ch260"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGIONAL -->
+  <section id="tab-regional" style="display:none">
+    <div class="g11">
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Revenue by Region</div><div class="csub">Total revenue per territory</div></div></div>
+        <div id="ch-region-bar" class="ch300"></div>
+      </div>
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Order Share by Region</div><div class="csub">Proportion of total orders</div></div></div>
+        <div id="ch-region-pie" class="ch300"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section id="tab-products" style="display:none">
+    <div class="card">
+      <div class="chead"><div class="ctitles"><div class="ctitle">Top 10 Products by Revenue</div><div class="csub">Best performing products across all regions</div></div></div>
+      <div id="ch-products" class="ch340"></div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="tab-team" style="display:none">
+    <div class="g11">
+      <div class="card">
+        <div class="chead">
+          <div class="ctitles"><div class="ctitle">Full Sales Leaderboard</div><div class="csub">All 15 reps · revenue &amp; win rate</div></div>
+          <span class="cbadge amber-badge">15 REPS</span>
+        </div>
+        <div id="lb-full" class="lb-list"></div>
+      </div>
+      <div class="card">
+        <div class="chead"><div class="ctitles"><div class="ctitle">Revenue vs Target</div><div class="csub">Per salesperson comparison</div></div></div>
+        <div id="ch-team" class="ch380"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORECAST -->
+  <section id="tab-forecast" style="display:none">
+    <div class="card forecast-card">
+      <div class="chead">
+        <div class="ctitles"><div class="ctitle">🔮 Revenue Forecast — Next 6 Months</div><div class="csub">Gradient Boosting · trained on 2022–2024 data</div></div>
+        <span class="cbadge purple-badge">AI POWERED</span>
+      </div>
+      <div id="ch-forecast" class="ch340"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const S = { cat:'', year:'', region:'', person:'', m1:'revenue', m2:'revenue' };
+let allMonthly=[], allSP=[];
+
+const BG='rgba(0,0,0,0)', GRID='#262d40';
+const PAL=['#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6','#06b6d4','#f97316','#e879f9','#84cc16','#fbbf24'];
+const BASE={
+  paper_bgcolor:BG, plot_bgcolor:BG,
+  font:{family:'Inter,sans-serif', color:'#8b95ab', size:11},
+  margin:{t:10,b:42,l:72,r:16},
+  xaxis:{gridcolor:GRID,linecolor:GRID,zeroline:false},
+  yaxis:{gridcolor:GRID,linecolor:GRID,zeroline:false},
+  colorway:PAL,
+  hoverlabel:{bgcolor:'#1e2333',bordercolor:'#323848',font:{family:'Inter',size:12,color:'#f1f3f8'}},
+  legend:{bgcolor:BG,font:{size:11}},
+};
+const CFG={displayModeBar:false,responsive:true};
+
+const fmtM=n=>n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(0)+'K':'$'+n.toFixed(0);
+const fmtK=n=>n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0);
+const pct=n=>(+n).toFixed(1)+'%';
+
+function qs(){
+  const p=new URLSearchParams();
+  if(S.cat)    p.set('category',S.cat);
+  if(S.year)   p.set('year',S.year);
+  if(S.region) p.set('region',S.region);
+  if(S.person) p.set('salesperson',S.person);
+  return p.toString()?'?'+p:'';
+}
+async function api(path){return fetch(path+qs()).then(r=>r.json());}
+
+// Pills
+document.querySelectorAll('.pill').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    S.cat=b.dataset.cat;
+    loadAll();
+  });
+});
+
+function applyFilters(){
+  S.year=document.getElementById('f-year').value;
+  S.region=document.getElementById('f-region').value;
+  S.person=document.getElementById('f-person').value;
+  loadAll();
+}
+function resetFilters(){
+  S.year=S.region=S.person=S.cat='';
+  ['f-year','f-region','f-person'].forEach(id=>{document.getElementById(id).value='';});
+  document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.pill.all').classList.add('active');
+  loadAll();
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.style.display='none');
+    const sec=document.getElementById('tab-'+t.dataset.tab);
+    if(sec) sec.style.display='';
+    lazyRender(t.dataset.tab);
+  });
+});
+
+// Monthly toggles
+document.querySelectorAll('.tgl').forEach(b=>{
+  b.addEventListener('click',()=>{
+    b.closest('.tgroup').querySelectorAll('.tgl').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    if(b.dataset.mode) { S.m1=b.dataset.mode; drawMonthly('ch-monthly',allMonthly,S.m1); }
+    if(b.dataset.mode2){ S.m2=b.dataset.mode2;drawMonthly('ch-monthly-full',allMonthly,S.m2); }
+  });
+});
+
+async function loadAll(){
+  const [kpis,monthly,cat,region,sp]=await Promise.all([
+    api('/api/kpis'),
+    api('/api/monthly_trend'),
+    api('/api/revenue_by_category'),
+    api('/api/revenue_by_region'),
+    api('/api/salesperson_performance'),
+  ]);
+  allMonthly=monthly; allSP=sp;
+
+  // KPIs
+  document.getElementById('k-rev').textContent    =fmtM(kpis.total_revenue);
+  document.getElementById('k-target').textContent =fmtM(kpis.total_target);
+  document.getElementById('k-won').textContent    =kpis.won_deals.toLocaleString();
+  document.getElementById('k-total').textContent  =kpis.total_orders.toLocaleString();
+  document.getElementById('k-avg').textContent    =fmtK(kpis.avg_deal_value);
+  document.getElementById('k-rate').textContent   =pct(kpis.conversion_rate);
+  document.getElementById('k-achieve').textContent=pct(kpis.target_achievement);
+  document.getElementById('kf-rev').style.width   =Math.min(kpis.target_achievement,100)+'%';
+  document.getElementById('kf-won').style.width   =pct(kpis.conversion_rate);
+  document.getElementById('kf-rate').style.width  =pct(kpis.conversion_rate);
+  document.getElementById('sb-orders').textContent=kpis.total_orders.toLocaleString();
+  document.getElementById('sb-won').textContent   =kpis.won_deals.toLocaleString();
+  document.getElementById('sb-revenue').textContent=fmtM(kpis.total_revenue);
+  document.getElementById('topbar-sub').textContent=(S.cat||'All Categories')+' · Revenue Analysis · '+(S.year||'2022–2024');
+
+  // Pill counts
+  const pcMap={Electronics:'elec',Software:'soft',Networking:'net',Services:'svc','Office Supplies':'off'};
+  cat.forEach(r=>{const id='pc-'+pcMap[r.category]; const el=document.getElementById(id); if(el)el.textContent=r.orders;});
+  document.getElementById('pc-all').textContent=kpis.total_orders;
+
+  drawMonthly('ch-monthly',monthly,S.m1);
+  drawCategory(cat);
+  drawRegion('ch-region',region,240);
+  drawLeaderboard('lb-main',sp.slice(0,8));
+}
+
+function drawMonthly(id,data,mode){
+  if(!data.length)return;
+  const x=data.map(d=>d.month),y=data.map(d=>mode==='revenue'?d.revenue:d.orders);
+  const ma=y.map((_,i)=>i<2?null:(y[i]+y[i-1]+y[i-2])/3);
+  const h=id==='ch-monthly-full'?320:260;
+  Plotly.react(id,[
+    {x,y,type:'scatter',mode:'lines+markers',name:mode==='revenue'?'Revenue':'Orders',
+     line:{color:'#f59e0b',width:2.5,shape:'spline'},marker:{color:'#f59e0b',size:4},
+     fill:'tozeroy',fillcolor:'rgba(245,158,11,0.06)',
+     hovertemplate:mode==='revenue'?'<b>%{x}</b><br>$%{y:,.0f}<extra></extra>':'<b>%{x}</b><br>%{y}<extra></extra>'},
+    {x,y:ma,type:'scatter',mode:'lines',name:'3-mo MA',
+     line:{color:'#06b6d4',width:1.5,dash:'dot'},hoverinfo:'skip'},
+  ],{...BASE,height:h,xaxis:{...BASE.xaxis,tickangle:-45},
+     yaxis:{...BASE.yaxis,tickformat:mode==='revenue'?'$,.0f':','},
+     margin:{t:10,b:60,l:80,r:16},showlegend:true},CFG);
+}
+
+function drawCategory(data){
+  Plotly.react('ch-category',[{
+    labels:data.map(r=>r.category),values:data.map(r=>r.revenue),
+    type:'pie',hole:.52,marker:{colors:PAL},textinfo:'percent',
+    hovertemplate:'<b>%{label}</b><br>$%{value:,.0f} · %{percent}<extra></extra>',
+  }],{...BASE,height:260,margin:{t:10,b:10,l:10,r:10},
+    legend:{bgcolor:BG,font:{size:11},orientation:'v',x:1.02,y:.5},
+    annotations:[{text:'Revenue<br>Mix',x:.5,y:.5,showarrow:false,
+      font:{size:12,color:'#f1f3f8',family:'Inter'}}]},CFG);
+}
+
+function drawRegion(id,data,h){
+  Plotly.react(id,[{
+    x:data.map(r=>r.region),y:data.map(r=>r.revenue),type:'bar',
+    marker:{color:data.map((_,i)=>PAL[i]),opacity:.9},
+    hovertemplate:'<b>%{x}</b><br>$%{y:,.0f}<extra></extra>',
+  }],{...BASE,height:h,bargap:.35,yaxis:{...BASE.yaxis,tickformat:'$,.0f'}},CFG);
+}
+
+function drawLeaderboard(id,data){
+  const icons=['🥇','🥈','🥉'];
+  const cls=['r1','r2','r3'];
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML=data.map((p,i)=>`
+    <div class="lbi">
+      <div class="lrank ${cls[i]||'rn'}">${i<3?icons[i]:i+1}</div>
+      <div class="linfo">
+        <div class="lname">${p.salesperson}</div>
+        <div class="lreg">${p.region}</div>
+      </div>
+      <div class="lright">
+        <div class="lrev">${fmtK(p.revenue)}</div>
+        <div class="lwr">${pct(p.win_rate)} WR</div>
+      </div>
+    </div>`).join('');
+}
+
+function lazyRender(tab){
+  if(tab==='trends'){
+    drawMonthly('ch-monthly-full',allMonthly,S.m2);
+    renderGrowth(); renderFunnel();
+  } else if(tab==='regional'){
+    renderRegionalTab();
+  } else if(tab==='products'){
+    renderProducts();
+  } else if(tab==='team'){
+    drawLeaderboard('lb-full',allSP);
+    renderTeam();
+  } else if(tab==='forecast'){
+    renderForecast();
+  }
+}
+
+async function renderGrowth(){
+  const d=await api('/api/growth_analysis');
+  Plotly.react('ch-growth',[
+    {x:d.map(r=>r.month),y:d.map(r=>r.growth_rate>=0?r.growth_rate:null),type:'bar',name:'Growth',marker:{color:'#10b981',opacity:.85},hovertemplate:'<b>%{x}</b><br>%{y:.1f}%<extra></extra>'},
+    {x:d.map(r=>r.month),y:d.map(r=>r.growth_rate<0?r.growth_rate:null),type:'bar',name:'Decline',marker:{color:'#ef4444',opacity:.85},hovertemplate:'<b>%{x}</b><br>%{y:.1f}%<extra></extra>'},
+  ],{...BASE,barmode:'overlay',height:260,yaxis:{...BASE.yaxis,ticksuffix:'%'},xaxis:{...BASE.xaxis,tickangle:-45},margin:{t:10,b:60,l:55,r:16}},CFG);
+}
+
+async function renderFunnel(){
+  const d=await api('/api/deal_funnel');
+  Plotly.react('ch-funnel',[{
+    type:'funnel',x:d.stages.map(s=>s.count),y:d.stages.map(s=>s.stage),
+    textinfo:'value+percent initial',marker:{color:PAL},
+    hovertemplate:'<b>%{y}</b><br>%{x}<extra></extra>',
+  }],{...BASE,height:260,margin:{t:10,b:20,l:120,r:16}},CFG);
+}
+
+async function renderRegionalTab(){
+  const d=await api('/api/revenue_by_region');
+  drawRegion('ch-region-bar',d,300);
+  Plotly.react('ch-region-pie',[{
+    labels:d.map(r=>r.region),values:d.map(r=>r.orders),
+    type:'pie',hole:.5,marker:{colors:PAL},textinfo:'percent+label',
+    hovertemplate:'<b>%{label}</b><br>%{value} orders<extra></extra>',
+  }],{...BASE,height:300,margin:{t:10,b:10,l:10,r:10}},CFG);
+}
+
+async function renderProducts(){
+  const d=await api('/api/top_products');
+  const s=[...d].sort((a,b)=>a.revenue-b.revenue);
+  Plotly.react('ch-products',[{
+    x:s.map(r=>r.revenue),y:s.map(r=>r.product_name),type:'bar',orientation:'h',
+    marker:{color:s.map((_,i)=>PAL[i%PAL.length]),opacity:.9},
+    hovertemplate:'<b>%{y}</b><br>$%{x:,.0f}<extra></extra>',
+  }],{...BASE,height:340,xaxis:{...BASE.xaxis,tickformat:'$,.0f'},margin:{t:10,b:40,l:200,r:16}},CFG);
+}
+
+async function renderTeam(){
+  const d=allSP;
+  Plotly.react('ch-team',[
+    {x:d.map(p=>p.salesperson.split(' ')[0]),y:d.map(p=>p.revenue),type:'bar',name:'Revenue',marker:{color:'#f59e0b',opacity:.9},hovertemplate:'<b>%{x}</b><br>$%{y:,.0f}<extra></extra>'},
+    {x:d.map(p=>p.salesperson.split(' ')[0]),y:d.map(p=>p.target),type:'bar',name:'Target',marker:{color:'#8b5cf6',opacity:.5},hovertemplate:'<b>%{x}</b><br>$%{y:,.0f}<extra></extra>'},
+  ],{...BASE,barmode:'group',height:380,yaxis:{...BASE.yaxis,tickformat:'$,.0f'},showlegend:true},CFG);
+}
+
+async function renderForecast(){
+  const d=await fetch('/api/forecast').then(r=>r.json());
+  const hs=d.history.slice(-18);
+  Plotly.react('ch-forecast',[
+    {x:hs.map(h=>h.label),y:hs.map(h=>h.revenue),type:'scatter',mode:'lines+markers',name:'Historical',
+     line:{color:'#10b981',width:2.5},marker:{color:'#10b981',size:5},
+     hovertemplate:'<b>%{x}</b><br>$%{y:,.0f}<extra></extra>'},
+    {x:d.forecast.map(f=>f.label),y:d.forecast.map(f=>f.forecast),type:'scatter',mode:'lines+markers',name:'Forecast',
+     line:{color:'#8b5cf6',width:2.5,dash:'dot'},marker:{color:'#8b5cf6',size:7,symbol:'diamond'},
+     fill:'tonexty',fillcolor:'rgba(139,92,246,0.05)',
+     hovertemplate:'<b>%{x}</b><br>Forecast: $%{y:,.0f}<extra></extra>'},
+  ],{...BASE,height:340,yaxis:{...BASE.yaxis,tickformat:'$,.0f'},
+    xaxis:{...BASE.xaxis,tickangle:-45},margin:{t:10,b:60,l:80,r:16},showlegend:true},CFG);
+}
+
+async function populateFilters(){
+  const d=await fetch('/api/filter_options').then(r=>r.json());
+  const add=(id,items)=>{const el=document.getElementById(id);if(!el)return;const f=el.options[0];el.innerHTML='';el.add(f);items.forEach(v=>el.add(new Option(v,v)));};
+  add('f-year',d.years); add('f-region',d.regions); add('f-person',d.salespersons);
+}
+
+function exportData(){window.open('/api/sales'+qs(),'_blank');}
+
+(async()=>{ await populateFilters(); await loadAll(); })();
+</script>
+</body>
+</html>
